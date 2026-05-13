@@ -29,5 +29,21 @@ extension Tezos {
             self.name = name
             self.icon = icon
         }
+
+        // Tolerant decoder: V3-protocol wallets (Temple Mobile iOS, others)
+        // omit `senderID` from the per-message appMetadata payload — V3
+        // derives sender identity from the message envelope's publicKey.
+        // Default absent senderID to "" so V3 payloads decode successfully.
+        // Encodable stays synthesized so outbound payloads remain unchanged.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            self.senderID = (try? c.decode(String.self, forKey: .senderID)) ?? ""
+            self.name = try c.decode(String.self, forKey: .name)
+            self.icon = try? c.decode(String.self, forKey: .icon)
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case senderID, name, icon
+        }
     }
 }
